@@ -2,16 +2,21 @@ package app
 
 import (
 	"context"
+	"database/sql"
 	"errors"
-	"log"
 	"net/http"
 	"os/signal"
 	"syscall"
+	"time"
 
-	"p2pregistry/internal/config"
-	"p2pregistry/internal/httpapi"
-	"p2pregistry/internal/repository/memory"
-	"p2pregistry/internal/service"
+	"github.com/iskendernarynbaev-lab/p2p-registry/internal/repository"
+
+	"github.com/iskendernarynbaev-lab/p2p-registry/internal/config"
+	"github.com/iskendernarynbaev-lab/p2p-registry/internal/database"
+	"github.com/iskendernarynbaev-lab/p2p-registry/internal/httpapi"
+	"github.com/iskendernarynbaev-lab/p2p-registry/internal/service"
+
+	"go.uber.org/zap"
 )
 
 func Run() error {
@@ -20,7 +25,23 @@ func Run() error {
 		return err
 	}
 
-	repo := memory.NewNodeRepository()
+	zap.L().Info("initializing postgres connection")
+	pingCtx, cancelPing := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancelPing()
+
+	db, err := database.OpenPostgres(pingCtx, cfg.Database)
+	if err != nil {
+		return err
+	}
+	defer func(db *sql.DB) {
+		err := db.Close()
+		if err != nil {
+			zap.L().Error("failed to close postgres connection", zap.Error(err))
+		}
+	}(db)
+	zap.L().Info("postgres initialized and connected")
+
+	repo := repository.NewNodeRepository(db)
 	svc := service.NewNodeService(repo)
 	handler := httpapi.NewHandler(svc)
 	server := httpapi.NewServer(cfg.HTTPAddr, handler.Routes())
@@ -33,17 +54,17 @@ func Run() error {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), cfg.ShutdownTimeout)
 		defer cancel()
 
-		log.Printf("shutting down HTTP server (timeout=%s)", cfg.ShutdownTimeout)
+		zap.L().Info("shutting down HTTP server", zap.Duration("timeout", cfg.ShutdownTimeout))
 		if shutdownErr := server.Shutdown(shutdownCtx); shutdownErr != nil {
-			log.Printf("graceful shutdown failed: %v", shutdownErr)
+			zap.L().Error("graceful shutdown failed", zap.Error(shutdownErr))
 		}
 	}()
 
-	log.Printf("P2P registry listening on %s", cfg.HTTPAddr)
+	zap.L().Info("P2P registry listening", zap.String("listen_addr", cfg.HTTPAddr))
 	if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}
 
-	log.Println("server stopped")
+	zap.L().Info("server stopped")
 	return nil
 }

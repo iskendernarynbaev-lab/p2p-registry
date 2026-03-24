@@ -1,0 +1,42 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: p2p-registry-postgres
+    environment:
+      POSTGRES_DB: p2p_registry
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d p2p_registry"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build:
+      context: ..
+      dockerfile: build/Dockerfile
+    container_name: p2p-registry-app
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      LISTEN_ADDR: ":8080"
+      SHUTDOWN_TIMEOUT: "10s"
+      DATABASE_URL: "postgres://postgres:postgres@postgres:5432/p2p_registry?sslmode=disable"
+      DB_MAX_OPEN_CONNS: "25"
+      DB_MAX_IDLE_CONNS: "25"
+      DB_CONN_MAX_LIFETIME: "30m"
+      DB_CONN_MAX_IDLE_TIME: "15m"
+    ports:
+      - "8080:8080"
+    command: >
+      sh -c "goose -dir /app/migrations postgres \"$$DATABASE_URL\" up && /app/p2p-registry"
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

@@ -1,0 +1,127 @@
+basePath: /
+definitions:
+  httpapi.errorResponse:
+    properties:
+      error:
+        type: string
+    type: object
+  httpapi.getNodesResponse:
+    properties:
+      nodes:
+        items:
+          $ref: '#/definitions/httpapi.nodeView'
+        type: array
+      user_id:
+        type: string
+    type: object
+  httpapi.healthResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  httpapi.nodeView:
+    properties:
+      device_id:
+        type: string
+      public_key:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  httpapi.postNodeRequest:
+    properties:
+      device_id:
+        type: string
+      public_key:
+        type: string
+      user_id:
+        type: string
+    type: object
+  httpapi.postNodeResponse:
+    properties:
+      device_id:
+        type: string
+      status:
+        type: string
+      user_id:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: HTTP service for registering and resolving P2P node public keys.
+  title: P2P Registry API
+  version: "1.0"
+paths:
+  /health:
+    get:
+      description: Returns service liveness status.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.healthResponse'
+      summary: Health check
+      tags:
+      - health
+  /nodes:
+    post:
+      consumes:
+      - application/json
+      description: Creates node entry for user/device pair or updates the existing
+        public key.
+      parameters:
+      - description: Node registration payload
+        in: body
+        name: request
+        required: true
+        schema:
+          $ref: '#/definitions/httpapi.postNodeRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.postNodeResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/httpapi.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.errorResponse'
+      summary: Register or update node public key
+      tags:
+      - nodes
+  /nodes/{user_id}:
+    get:
+      description: Returns all device public keys for the specified user_id.
+      parameters:
+      - description: User ID (URL-encoded)
+        example: '@alice:example.com'
+        in: path
+        name: user_id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/httpapi.getNodesResponse'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/httpapi.errorResponse'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/httpapi.errorResponse'
+      summary: Get all user node keys
+      tags:
+      - nodes
+swagger: "2.0"

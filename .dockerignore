@@ -1,0 +1,8 @@
+.git
+.gitignore
+.idea
+bin
+dist
+*.out
+*.test
+.DS_Store

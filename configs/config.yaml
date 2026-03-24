@@ -1,7 +1,13 @@
 server:
-  # Bind host for incoming HTTP connections.
-  host: "0.0.0.0"
-  # TCP port for HTTP server.
-  port: 8080
+  # Listen address for HTTP server.
+  listen_addr: "${LISTEN_ADDR}"
   # Graceful shutdown timeout.
-  shutdown_timeout: "10s"
+  shutdown_timeout: "${SHUTDOWN_TIMEOUT}"
+
+database:
+  # Example: export DATABASE_URL="postgres://postgres:postgres@localhost:5432/p2p_registry?sslmode=disable"
+  url: "${DATABASE_URL}"
+  max_open_conns: ${DB_MAX_OPEN_CONNS}
+  max_idle_conns: ${DB_MAX_IDLE_CONNS}
+  conn_max_lifetime: "${DB_CONN_MAX_LIFETIME}"
+  conn_max_idle_time: "${DB_CONN_MAX_IDLE_TIME}"
