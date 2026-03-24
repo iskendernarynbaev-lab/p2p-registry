@@ -1,0 +1,7 @@
+server:
+  # Bind host for incoming HTTP connections.
+  host: "0.0.0.0"
+  # TCP port for HTTP server.
+  port: 8080
+  # Graceful shutdown timeout.
+  shutdown_timeout: "10s"
